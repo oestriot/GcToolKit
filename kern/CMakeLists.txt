@@ -32,6 +32,7 @@ add_executable(${PROJECT_NAME}
 	module.c
 	sd2vita.c
 	power.c
+	serial.c
 	
 	# libcmd56 
 	cmd56/cmd56.c

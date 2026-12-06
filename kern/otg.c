@@ -36,6 +36,8 @@ static SceUID ksceSysconGetMicroUsbInfo_patched(uint32_t *pwr_val) {
 int load_umass() {
 	PRINT_FUNC();
 
+
+	
 	if(ksceKernelSearchModuleByName("SceUsbMass") < 0) {
 		tai_hook_ref_t tmpHookRef;
 
@@ -82,9 +84,11 @@ int load_umass() {
 int otg_patch() {
 	PRINT_FUNC();
 
+	
 	// enable mounting usb drives
 	ksceSysrootIsSafeModeHook = taiHookFunctionImportForKernel(KERNEL_PID, 
-		&ksceSysrootIsSafeModeRef, "SceUsbServ",
+		&ksceSysrootIsSafeModeRef, 
+		"SceUsbServ",
 		0x2ED7F97A, // SceSysrootForKernel
 		0x834439A7, // ksceSysrootIsSafemode
 		return_1);
@@ -117,6 +121,7 @@ int otg_unpatch() {
 	
 	if(ksceSysrootIsSafeModeHook >= 0) 
 		taiHookReleaseForKernel(ksceSysrootIsSafeModeHook, ksceSysrootIsSafeModeRef);
+	
 	
 	return 0;
 }

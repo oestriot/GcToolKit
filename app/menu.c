@@ -12,6 +12,7 @@
 #include "log.h"
 #include "kernel.h"
 #include "sd2vita.h"
+#include "serial.h"
 
 #include <string.h>
 #include <stdio.h>
@@ -323,7 +324,7 @@ int draw_select_input_location(int* selected, int* window, uint8_t have_ux0, uin
 	RETURNOPT();
 }
 
-int draw_select_output_location(int* selected, int* window, char* output_file, uint8_t have_ux0, uint8_t have_xmc, uint8_t have_usb, uint8_t have_host0, uint8_t save_network) {
+int draw_select_output_location(int* selected, int* window, char* output_file, uint8_t have_ux0, uint8_t have_xmc, uint8_t have_usb, uint8_t have_host0, uint8_t save_network, uint8_t save_usb_serial) {
 	start_draw();
 
 	draw_background();
@@ -338,11 +339,12 @@ int draw_select_output_location(int* selected, int* window, char* output_file, u
 	
 	DEFOPT(next_y());
 	
-	ADDOPT(have_ux0, "Save to \"ux0:\"");
+	ADDOPT(have_ux0, "Save to ux0:");
 	ADDOPT(have_xmc, "Save to Sony Memory Card");
 	ADDOPT(have_usb, "Save to USB Drive");
-	ADDOPT(have_host0, "Save to Devkit Host0");	
+	ADDOPT(have_host0, "Save to Devkit Host Filesystem");	
 	ADDOPT(save_network, "Save to Network");
+	ADDOPT(save_usb_serial, "Save to USB COM Port");
 	ADDOPT(1, "Change file name");
 	ADDOPT(1, "Refresh Devices");
 	
@@ -799,6 +801,7 @@ int do_select_output_location(char* output, uint64_t dev_size) {
 	mount_external_devices();
 	
 	uint8_t save_network = is_connected();	
+	uint8_t save_usb_serial = is_serial_avalibile();
 	
 	uint8_t ux_exist = check_partition("ux0:");
 	uint8_t xmc_exist = check_partition("xmc0:");
@@ -808,6 +811,7 @@ int do_select_output_location(char* output, uint64_t dev_size) {
 	uint64_t xmc_size = get_free_space("xmc0:");
 	uint64_t uma_size = get_free_space("uma0:");
 	uint64_t ux_size  = get_free_space("ux0:");
+	
 
 	PRINT_STR("device_size %llx\n", dev_size);
 	PRINT_STR("xmc_size %llx\n", xmc_size);
@@ -824,7 +828,7 @@ int do_select_output_location(char* output, uint64_t dev_size) {
 				(ux_exist  && ux_size >= dev_size), 
 				(xmc_exist && xmc_size >= dev_size), 
 				(uma_exist && uma_size >= dev_size), 
-				host_exist, save_network);
+				host_exist, save_network, save_usb_serial);
 	
 	umount_external_devices();
 

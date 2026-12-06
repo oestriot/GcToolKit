@@ -25,7 +25,7 @@ set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} -O0 -ggdb")
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -O0 -ggdb")
 
 set(VITA_MKSFOEX_FLAGS "${VITA_MKSFOEX_FLAGS}")
-set(VITA_MAKE_FSELF_FLAGS "${VITA_MAKE_FSELF_FLAGS} -a 0x2800000000000001") # SceShell 
+set(VITA_MAKE_FSELF_FLAGS "${VITA_MAKE_FSELF_FLAGS} -a 0x2800000000000001") # SceShell
 
 
 include_directories(${CMAKE_SOURCE_DIR}/inc)
@@ -52,6 +52,7 @@ add_executable(${PROJECT_NAME}
 	menu.c
 	ime.c
 	net.c
+	serial.c
 	gc_ident.c
 	sd2vita.c
 	fs.c
@@ -74,6 +75,8 @@ target_link_libraries(${PROJECT_NAME}
 	z
 
 # vita system libraries
+	SceUsbSerial_stub
+	SceUdcd_stub
 	SceSysmodule_stub
 	SceNet_stub
 	SceNetCtl_stub_weak
@@ -91,6 +94,7 @@ target_link_libraries(${PROJECT_NAME}
 	SceRegistryMgr_stub
 	SceShellSvc_stub
 	SceAppUtil_stub
+	SceUsbServ_stub
 	SceIme_stub
 	SceAudio_stub
 	SceError_stub

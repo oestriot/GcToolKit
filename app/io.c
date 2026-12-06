@@ -151,6 +151,7 @@ int mount_partition(int id, const char *path, int permission) {
 }
 
 int mount_uma() {
+	sceUsbServAccessoryActivate();
 	return mount_partition(0xF00, NULL, 2); // mount uma0
 }
 
@@ -191,6 +192,7 @@ void umount_grw0() {
 }
 
 void umount_uma0() {
+	sceUsbServAccessoryDeactivate();
 	vshIoUmount(0xF00, 0, 0, 0);
 	vshIoUmount(0xF00, 1, 0, 0);
 }

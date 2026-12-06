@@ -150,10 +150,24 @@ typedef struct EmmcExtendedCardDescriptor {
 	uint8_t driver_strength;
 	uint8_t out_of_interupt_time;
 	uint8_t partition_switch_time;
-
-
-	
-	
+	uint8_t power_class_52_mhz_at_1_9v1r;
+	uint8_t power_class_26_mhz_at_1_9v1r;
+	uint8_t power_class_52_mhz_at_3_6v1r;
+	uint8_t power_class_26_mhz_at_3_6v1r;
+	uint8_t reserved12;
+	uint8_t min_read_performance_for_4_bit_at_26_mhz;
+	uint8_t min_write_performance_for_4_bit_at_26_mhz;
+	uint8_t min_read_performance_for_8_bit_at_26_mhz_for_4bit_at_52Mhz;
+	uint8_t min_write_performance_for_8_bit_at_26_mhz_for_4bit_at_52Mhz;
+	uint8_t min_read_performance_for_8_bit_at_52_mhz;
+	uint8_t min_write_performance_for_8_bit_at_52_mhz;
+	uint8_t secure_write_protect_information;
+	uint32_t sector_count;
+	uint8_t sleep_notification_timeout;
+	uint8_t sleep_awake_timeout;
+	uint8_t production_state_awareness_timeout;
+	uint8_t sleep_current_vccq;
+	uint8_t sleep_current_vcc;
 } __attribute__((packed)) EmmcExtendedCardDescriptor;
 
 typedef struct GcInfo {

@@ -11,7 +11,7 @@ uint8_t connected = 0;
 static uint8_t memory[16 * 1024];
 
 
-int begin_file_send(SceUID socket, const char* filename, uint64_t file_size) {
+int net_begin_file_send(SceUID socket, const char* filename, uint64_t file_size) {
 	send_file_packet packet;
 	memset(&packet, 0x00, sizeof(send_file_packet));
 
@@ -23,7 +23,7 @@ int begin_file_send(SceUID socket, const char* filename, uint64_t file_size) {
 }
 
 
-int send_file_patch(SceUID socket, const char* filename, uint32_t offset, const void* data, uint32_t size) {
+int net_send_file_patch(SceUID socket, const char* filename, uint32_t offset, const void* data, uint32_t size) {
 	patch_file_packet packet;
 
 	if(size > sizeof(packet.patch_data)) size = sizeof(packet.patch_data);
@@ -38,6 +38,10 @@ int send_file_patch(SceUID socket, const char* filename, uint32_t offset, const 
 	strncpy(packet.filename, filename, sizeof(packet.filename)-1);
 
 	return sceNetSend(socket, &packet, sizeof(patch_file_packet), 0);
+}
+
+inline int net_file_send_data(SceUID connection, void* data, size_t data_sz) {
+	return sceNetSend(connection, data, data_sz, 0);
 }
 
 int init_network() {
@@ -103,9 +107,6 @@ uint8_t check_ip_address_valid(char* ip_address) {
 	else return 1;
 }
 
-inline int file_send_data(SceUID connection, void* data, size_t data_sz) {
-	return sceNetSend(connection, data, data_sz, 0);
-}
 
 int end_connection(SceUID socket) {
 	int res = sceNetShutdown(socket, SCE_NET_SHUT_RDWR);

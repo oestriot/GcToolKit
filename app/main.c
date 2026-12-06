@@ -167,6 +167,7 @@ int handle_menu_set_output(const char* ext, BackupFormat format, BackupWhat what
 				case DUMP_LOCATION_HOST:
 					output_device = "host0:";
 					break;
+				case DUMP_LOCATION_SERIAL:
 				case DUMP_LOCATION_NET:
 					output_device = "";
 					break;
@@ -191,19 +192,26 @@ int handle_menu_set_output(const char* ext, BackupFormat format, BackupWhat what
 				snprintf(output_folder, sizeof(output_folder)-1, "%s%s/%s", output_device, CONFIG.backup_folder, output_filename);
 			};
 			
+			if(selected == DUMP_LOCATION_SERIAL) {
+				PRINT_STR("DUMP SERIAL : what = %x, format = %x, output_folder = %s\n", what, format, output_folder);
+				InitalizeSerialFs();
 
-			if(selected != DUMP_LOCATION_NET) {
+				res = handle_dump_device(what, format, block_device, output_folder, NULL, 0);
+				return res;				
+			}
+			else if(selected == DUMP_LOCATION_NET) {
+				res = handle_menu_set_network_options(what, format, block_device, output_filename);
+				if(res == OP_CANCELED) continue;
+				return res;	
+			}
+			else{
 				PRINT_STR("DUMP PHYSICAL : what = %x, format = %x, output_folder = %s\n", what, format, output_folder);
 				InitalizeDiskFs();
-
+				
 				res = handle_dump_device(what, format, block_device, output_folder, NULL, 0);
 				return res;
 			}
-			else {
-				res = handle_menu_set_network_options(what, format, block_device, output_filename);
-				if(res == OP_CANCELED) continue;
-				return res;
-			}
+
 		
 		} while(1);
 

@@ -6,9 +6,9 @@
 #include "config.h"
 #include "io.h"
 
-int begin_file_send(SceUID socket, const char* filename, uint64_t file_size);
-int file_send_data(SceUID connection, void* data, size_t data_sz);
-int send_file_patch(SceUID socket, const char* filename, uint32_t offset, const void* data, uint32_t size);
+int net_begin_file_send(SceUID socket, const char* filename, uint64_t file_size);
+int net_file_send_data(SceUID connection, void* data, size_t data_sz);
+int net_send_file_patch(SceUID socket, const char* filename, uint32_t offset, const void* data, uint32_t size);
 
 int init_network();
 void term_network();

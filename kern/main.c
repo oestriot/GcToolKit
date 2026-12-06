@@ -8,6 +8,7 @@
 #include "otg.h"
 #include "gc.h"
 #include "sd2vita.h"
+#include "serial.h"
 #include "log.h"
 
 
@@ -17,6 +18,8 @@ int module_start(SceSize argc, const void *args)
 	PRINT_FUNC();
 	
 	otg_patch(); // enable otg
+	serial_patch(); // enable usb serial
+	
 	get_format_functions(); // get format stuff
 	get_interupt_location(); // get location of interupt in sdif
 	
@@ -28,5 +31,9 @@ int module_stop(SceSize argc, const void *args)
 	PRINT_FUNC();
 
 	otg_unpatch(); // stop using otg.
+	serial_unpatch(); // stop using usb serial
+	
+	kDisableGcEmuMgr(); // disable GcEmuMgr ..
+	
 	return SCE_KERNEL_STOP_SUCCESS;
 }
