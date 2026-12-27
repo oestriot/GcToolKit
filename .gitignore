@@ -53,6 +53,7 @@ Mkfile.old
 dkms.conf
 
 build/*
+buid_pc/*
 build_vita/*
 kern/build/*
 app/build/*
