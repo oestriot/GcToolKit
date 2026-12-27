@@ -20,6 +20,7 @@ typedef struct FsConfig {
 	uint64_t total_size;
 } FsConfig;
 
+void TerminateFs();
 int InitalizeNetFs(const char* ip_address, short port);
 int InitalizeDiskFs();
 int InitalizeNullFs();

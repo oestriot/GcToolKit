@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.11)
-option(BUILD_PC "Builds PC Utility, GcNetworkBackup" OFF)
+option(BUILD_PC "Builds PC Utilites" OFF)
 option(CROSS "Cross-Compile GcNetworkBackup to either 'WINDOWS' or 'LINUX'" OFF)
 
 set(GCTK_VERSION 2.0)
 
-if(BUILD_PC OR CROSS) # pc GcNetworkBackup.
+if(BUILD_PC OR CROSS) # pc GcPcTools.
 
 	if(CROSS STREQUAL "LINUX")
 		set(CMAKE_TOOLCHAIN_FILE "pc/cross/linux.cmake" CACHE PATH "toolchain file")
@@ -14,7 +14,7 @@ if(BUILD_PC OR CROSS) # pc GcNetworkBackup.
 		message(STATUS "Cross-Compiling for win32 using mingw-gcc.")
 	endif()
 
-	project(GcNetworkBackup_build)
+	project(GcPcTools_build)
 	add_subdirectory(pc)
 
 else() # PSVita GcToolKit.

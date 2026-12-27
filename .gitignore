@@ -52,6 +52,8 @@ Module.symvers
 Mkfile.old
 dkms.conf
 
+build*
+
 build/*
 buid_pc/*
 build_vita/*

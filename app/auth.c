@@ -98,5 +98,7 @@ void wait_for_gc_auth() {
 	PRINT_STR("disabling GcEmuMgr ...\n");
 	kDisableGcEmuMgr();
 	
+	lock_gc();
+	
 	PRINT_STR("done ...\n");
 }

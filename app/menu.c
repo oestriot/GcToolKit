@@ -153,7 +153,7 @@ uint32_t next_y() {
 						if(ctrl == SCE_CTRL_CONFIRM || ctrl == SCE_CTRL_CANCEL) break;\
 					} while(1)\
 
-#define WAIT_FATAL() \
+#define WAIT_FOREVER() \
 					do { \
 						sceKernelDelayThread(1000 * 5); \
 					} while(1);
@@ -205,20 +205,21 @@ int draw_select_backup_format(int* selected, int* window, const char* unused) {
 	RETURNOPT();
 }
 
-int draw_select_arbitary_device(int* selected, int* window, const char* unused) {
+int draw_select_arbitary_device(int* selected, int* window, BlockDevEntry* devices_list) {
 	start_draw();
 	draw_background();
 	
 	draw_title("Backup entire device ...");
 	
-	DEFOPT(ystart);
+	DEFOPT(ytop);
 	
-	for(int i = 0; BLOCK_DEVICES[i][0] != NULL; i++) {
-		const char* label = BLOCK_DEVICES[i][0];
-		const char* device = BLOCK_DEVICES[i][1];
+	for(int i = 0; devices_list[i].name != NULL; i++) {
+		const char* label = devices_list[i].name;
+		const char* device = devices_list[i].blkdev;
 		
+		uint8_t exist = device_exist(device);
 		PRINT_STR("%s: %s\n", label, device);
-		ADDOPT(device_exist(device), label);
+		ADDOPT(exist, label);
 	}
 	
 	end_draw();
@@ -300,6 +301,7 @@ void do_eject_sd_prompt() {
 
 
 void do_gc_insert_prompt() {
+	unlock_gc();
 	draw_insert_gc_menu();
 	wait_for_gc_auth();	
 }
@@ -384,7 +386,19 @@ int draw_select_file(int* selected, int* window, char* input_folder, char* folde
 	RETURNOPT();		
 }
 
+void draw_serial_connect_screen() {
+	start_draw();
+	draw_background();
+	
+	draw_title("COM Port Backup ...");
 
+	draw_text_center(start_y(ystart), "Run the \"GcSerialBackup\" program");
+	draw_text_center(next_y(), "It can be found in the readme for GC ToolKit.");
+	draw_text_center(next_y(), "then specify the PSVita's COM Port.");
+	
+	end_draw();
+	
+}
 int draw_network_settings(int* selected, int* window, char* ip_address, unsigned short port) {
 	start_draw();
 	draw_background();
@@ -608,6 +622,11 @@ int do_device_info() {
 	return selected;
 }
 
+void do_serial_wait() {
+	draw_serial_connect_screen();
+	serial_wait_for_connect();
+}
+
 int do_network_options(char* ip_address, unsigned short port) {	
 	PROCESS_MENU(draw_network_settings, ip_address, port);
 	return selected;
@@ -669,17 +688,17 @@ void do_confirm_message(const char* title, const char* msg) {
 
 void do_blacklisted_module_message(const char* module_name) {
 	draw_blacklisted_module_message(module_name);
-	WAIT_FATAL();
+	WAIT_FOREVER();
 }
 
 void do_kmodule_failed_message(const char* module_name) {
 	draw_kmodule_failed_message(module_name);
-	WAIT_FATAL();
+	WAIT_FOREVER();
 }
 
 void do_firmware_too_old(int version) {
 	draw_firmware_too_old(version);
-	WAIT_FATAL();
+	WAIT_FOREVER();
 }
 
 
@@ -783,6 +802,8 @@ int do_error(int error) {
 	if(error == OP_CANCELED) return error;
 	char msg[MAX_PATH];
 	
+	PRINT_STR("Displaying error message: 0x%02X, %i\n", error, error);
+	
 	snprintf(msg, sizeof(msg), "Error: %s (0x%02X)", get_error_msg(error), error);
 	do_confirm_message("An error occured.", msg);
 	return 0;
@@ -790,8 +811,10 @@ int do_error(int error) {
 
 int do_select_arbitary_device(char* output, size_t len) {
 	
-	PROCESS_MENU(draw_select_arbitary_device, NULL);
-	strncpy(output, BLOCK_DEVICES[selected][1], len);
+	BlockDevEntry* all_devices_list = get_device_list();
+	
+	PROCESS_MENU(draw_select_arbitary_device, all_devices_list);
+	strncpy(output, all_devices_list[selected].blkdev, len);
 	
 	return selected;
 }

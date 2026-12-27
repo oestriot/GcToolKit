@@ -5,35 +5,31 @@
 #include "serial.h"
 #include "io.h"
 #include "log.h"
+#include "sha256.h"
 
+#define SERIAL_DELAY 1000 * 1000 * 5
+#define MAX_SERIAL_TRANS 0x10000
 
-static int (* SceUsbSerial_0ACC8A92)() = NULL;
-static int (* SceUsbSerial_2C08272C)() = NULL;
+void serial_wait_for_connect() {
+	while(1) {
+		PRINT_STR("Send hello\n");
+		packet helloPacket = { 0 };
+		helloPacket.magic = HELLO_MAGIC;
+		
+		int send = sceUsbSerialSend(&helloPacket, sizeof(packet), 0, SERIAL_DELAY);
+		if(send != sizeof(packet)) continue;
 
-
-// TODO: figure out what these are so we can add to vitasdk;
-void _find_serial_funcs() {
-	PRINT_STR("Finding serial funcs ...\n");
-	if(SceUsbSerial_0ACC8A92 == NULL) {
-		int res = taiGetModuleExportFunc(
-			"SceUsbSerial",
-			0x2820117D,
-			0x0ACC8A92,
-			(uintptr_t*)&SceUsbSerial_0ACC8A92);
-		PRINT_STR("module_get_export_func %x, SceUsbSerial_0ACC8A92: %p\n", res, SceUsbSerial_0ACC8A92);
+		PRINT_STR("Recv Reply\n");
+		packet replyPacket = { 0 };
+		int recv = sceUsbSerialRecv(&replyPacket, sizeof(packet), 0, SERIAL_DELAY);
+		if(recv != sizeof(packet)) continue;
+		
+		if(replyPacket.magic == REPLY_MAGIC) {
+			return;
+		}
 		
 	}
-	
-	if(SceUsbSerial_2C08272C == NULL) {
-		int res = taiGetModuleExportFunc(
-			"SceUsbSerial",
-			0x2820117D,
-			0x2C08272C,
-			(uintptr_t*)&SceUsbSerial_2C08272C);
-		PRINT_STR("module_get_export_func %x, SceUsbSerial_2C08272C: %p\n", res, SceUsbSerial_2C08272C);		
-	}
 }
-
 
 
 int serial_begin_file_send(const char* filename, uint64_t file_size) {
@@ -44,7 +40,7 @@ int serial_begin_file_send(const char* filename, uint64_t file_size) {
 	strncpy(packet.filename, filename, sizeof(packet.filename)-1);
 	packet.total_size = file_size;
 	
-	return sceUsbSerialSend(&packet, sizeof(send_file_packet) ,0,0xffffffff);;
+	return sceUsbSerialSend(&packet, sizeof(send_file_packet), 0, SERIAL_DELAY);
 }
 
 
@@ -62,60 +58,90 @@ int serial_send_file_patch(const char* filename, uint32_t offset, const void* da
 	memcpy(packet.patch_data, data, size);
 	strncpy(packet.filename, filename, sizeof(packet.filename)-1);
 
-	return sceUsbSerialSend(&packet, sizeof(send_file_packet) ,0,0xffffffff);
+	return sceUsbSerialSend(&packet, sizeof(send_file_packet), 0, SERIAL_DELAY);
 }
 
 
 int serial_send_data(void* data, size_t data_sz) {
-	size_t sent = 0;
-	for(sent = 0; sent < data_sz;){
-		sent += sceUsbSerialSend(data+sent, ((data_sz - sent > 0x10000) ? 0x10000 : data_sz - sent), 0, 0xffffffff);
-	}
-	
-	return sent;
+	uint8_t success = 0;
+
+	do { 
+		data_header datahdr;
+		datahdr.magic = DATA_MAGIC;
+		datahdr.size = data_sz;
+		datahdr.chk = 0;
+		
+		for(int i = 0; i < data_sz/sizeof(datahdr.chk); i++) {
+			datahdr.chk += ((uint32_t*)data)[i];
+		}
+		
+		int res = sceUsbSerialSend(&datahdr, sizeof(data_header), 0, SERIAL_DELAY);
+		if(res < 0) return res;
+		if(res != sizeof(data_header)) return res;
+		
+		for(int sent = 0; sent < data_sz;) {
+			size_t to_send = (((data_sz - sent) > MAX_SERIAL_TRANS) ? MAX_SERIAL_TRANS : (data_sz - sent));
+			res = sceUsbSerialSend(data+sent, to_send, 0, SERIAL_DELAY);
+			if(res == to_send) { sent += res; }
+			else { return res; };			
+		}
+		
+		
+		res = sceUsbSerialRecv(&success, sizeof(uint8_t), 0, SERIAL_DELAY);
+		if(res < 0) return res;
+		if(res != sizeof(uint8_t)) continue;
+		
+		if(success) {
+			return data_sz;
+		}
+		else {
+			PRINT_STR("PC Reported error; resending ...\n");
+			continue;
+		}
+	} while(1);
 }
 
 int serial_read_data(void* data, size_t data_sz) {
-	size_t sent = 0;
-	for(sent = 0; sent < data_sz;){
-		sent += sceUsbSerialRecv(data+sent, ((data_sz - sent > 0x10000) ? 0x10000 : data_sz - sent), 0, 0xffffffff);
+	size_t read = 0;
+	for(read = 0; read < data_sz;){
+		int res = sceUsbSerialRecv(data+read, ((data_sz - read > MAX_SERIAL_TRANS) ? MAX_SERIAL_TRANS : data_sz - read), 0, SERIAL_DELAY);
+		
+		if(res > 0) { read += res; }
+		else { return res; }
 	}
-	return sent;
+	return read;
 }
 
 int start_serial() {
-	_find_serial_funcs();
 	
-	// ty PSM
-	int res = sceUsbSerialStatus();
-	PRINT_STR("Serial status: %x ...\n", res);
+	// From PSM
+	uint32_t res = sceUsbSerialStatus();
+	PRINT_STR("sceUsbSerialStatus: %x ...\n", res);
 
-	if (res == 0x80244401) {
+	if (res == SCE_USBSERIAL_BUSY) {
 		res = sceUsbSerialStart();
-		PRINT_STR("Start: %x\n", res);
+		PRINT_STR("sceUsbSerialStart: %x\n", res);
 
 		res = sceUsbSerialSetup(1);
-		PRINT_STR("Setup: %x\n", res);
+		PRINT_STR("sceUsbSerialSetup: %x\n", res);
 		
-		if (res == 0x80244403) {
+		if (res == SCE_USBSERIAL_ALREADY_SETUP) {
 			
-			res = SceUsbSerial_2C08272C();
+			res = sceUsbSerialClosePort();
 			PRINT_STR("SceUsbSerial_2C08272C: %x\n", res);
 			
-			PRINT_STR("Start: %x\n", res);
 			res = sceUsbSerialSetup(1);
+			PRINT_STR("sceUsbSerialSetup: %x\n", res);
 		}
 	}
 	
 	return res;
 }
 
+
 int term_serial() {
-	_find_serial_funcs();
-	PRINT_STR("Calling SceUsbSerial_2C08272C();\n");
-	
-	int res = SceUsbSerial_2C08272C();
-	if(res < 0) return res;
+	int res = sceUsbSerialClosePort();
+	if(res < 0) return res;		
 	
 	res = sceUsbSerialClose();
 	if(res < 0) return res;

@@ -4,6 +4,7 @@
 #define MAX_PATH (0x512)
 #define BUFFER_SIZE (0x1028)
 
+
 #include "GcKernKit.h"
 #include "Error.h"
 #include "Packet.h"
@@ -13,6 +14,7 @@
 // this is a sanity check to avoid completely bricking the device
 // in theroy- the menu does not allow you to select any other device to begin with
 // but you can never be too sure ..
-#define DEVICE_WHITELIST_CHECK(dev) do { if(memcmp(dev, "sdstor0:gcd", 11) != 0) return DEVICE_WHITELIST_FAILED; } while(0)
+#define IS_GCD(dev) (memcmp(dev, "sdstor0:gcd", 11) == 0)
+#define DEVICE_WHITELIST_CHECK(dev) do { if(!IS_GCD(dev)) return DEVICE_WHITELIST_FAILED; } while(0)
 
 #endif // GC_TOOL_KIT_H

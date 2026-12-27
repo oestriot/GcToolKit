@@ -24,16 +24,24 @@
 #include "fs.h"
 
 
-void get_output_filename(char* output, const char* extension, size_t number, size_t size_output) {
+void get_output_filename(const char* block_device, char* output, const char* extension, size_t number, size_t size_output) {
 	char title_id[64];
 	char title[64];
-	read_gameinfo(title_id, title, sizeof(title));
 	
-	if(number > 0) {
-		snprintf(output, size_output, "%s [%s] (%02d)%s", title, title_id, number, extension);
+	if(!IS_GCD(block_device)) {
+		snprintf(output, size_output, "%s%s", block_device + strlen("sdstor0:"), extension);
 	}
 	else {
-		snprintf(output, size_output, "%s [%s]%s", title, title_id, extension);
+		read_gameinfo(title_id, title, sizeof(title));
+		
+		
+		if(number > 0) {
+			snprintf(output, size_output, "%s [%s] (%02d)%s", title, title_id, number, extension);
+		}
+		else {
+			snprintf(output, size_output, "%s [%s]%s", title, title_id, extension);
+		}
+		
 	}
 	
 	remove_illegal_chars(output);	
@@ -78,6 +86,8 @@ int handle_dump_device(BackupWhat what, BackupFormat format, const char* block_d
 		snprintf(msg, sizeof(msg)-1, "Backup created at: %s ...", out_file);
 		do_confirm_message("Backup Success!", msg);
 	}
+
+	TerminateFs();
 
 	return res;
 }
@@ -142,7 +152,7 @@ int handle_menu_set_output(const char* ext, BackupFormat format, BackupWhat what
 
 		
 		// get filename
-		get_output_filename(output_filename, ext, 0, sizeof(output_filename));		
+		get_output_filename(block_device, output_filename, ext, 0, sizeof(output_filename));		
 		PRINT_STR("output_filename: %s\n", output_filename);
 
 		// get required space for the file
@@ -188,25 +198,31 @@ int handle_menu_set_output(const char* ext, BackupFormat format, BackupWhat what
 				
 			// rename file to eg "Minecraft PlayStation Vita Edition [PCSG10023] (01).vci" if the file already exists
 			for(size_t num = 1; file_exist(output_folder); num++) {	
-				get_output_filename(output_filename, ext, num, sizeof(output_filename));
+				get_output_filename(block_device, output_filename, ext, num, sizeof(output_filename));
 				snprintf(output_folder, sizeof(output_folder)-1, "%s%s/%s", output_device, CONFIG.backup_folder, output_filename);
 			};
 			
 			if(selected == DUMP_LOCATION_SERIAL) {
 				PRINT_STR("DUMP SERIAL : what = %x, format = %x, output_folder = %s\n", what, format, output_folder);
-				InitalizeSerialFs();
-
-				res = handle_dump_device(what, format, block_device, output_folder, NULL, 0);
+				res = InitalizeSerialFs();
+				if(res < OK) return res;
+				
+				do_serial_wait();
+				
+				res = handle_dump_device(what, format, block_device, output_filename, NULL, 0);
 				return res;				
 			}
 			else if(selected == DUMP_LOCATION_NET) {
 				res = handle_menu_set_network_options(what, format, block_device, output_filename);
+				if(res < OK) return res;
 				if(res == OP_CANCELED) continue;
+
 				return res;	
 			}
 			else{
 				PRINT_STR("DUMP PHYSICAL : what = %x, format = %x, output_folder = %s\n", what, format, output_folder);
-				InitalizeDiskFs();
+				res = InitalizeDiskFs();
+				if(res < OK) return res;
 				
 				res = handle_dump_device(what, format, block_device, output_folder, NULL, 0);
 				return res;
@@ -253,6 +269,8 @@ void handle_wipe_option(BackupWhat what) {
 		do_confirm_message("Format Success!", msg);
 	}	
 	
+	TerminateFs();
+	
 	return;
 }
 
@@ -288,6 +306,8 @@ void handle_select_file(BackupWhat what, char* folder) {
 		snprintf(msg, sizeof(msg)-1, "Restored from: %s ...", input_file);
 		do_confirm_message("Restore Success!", msg);
 	}
+	
+	TerminateFs();
 
 
 }
@@ -479,9 +499,11 @@ int main(int argc, char** argv) {
 		return 0;
 	}
 	
-	// check for secret menu
-	if(get_key_noblock() & (SCE_CTRL_CIRCLE | SCE_CTRL_TRIANGLE)) {
-		handle_select_arbitary_device();
+	// check for secret .
+	if(get_key_noblock() & (SCE_CTRL_SELECT | SCE_CTRL_START)) {
+		while(1) {
+			handle_select_arbitary_device();
+		}
 	}
 	
 	// check for sd2vita

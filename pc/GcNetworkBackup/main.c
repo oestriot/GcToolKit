@@ -13,6 +13,7 @@
 #define IS_ASCII(c) (c < 0x7F)
 #define IS_CODEPOINT_BEGIN(c) (!((c & 0x80) != 0) || ((c & 0X40) != 0))
 #define IS_CODEPOINT_PART(c) !IS_CODEPOINT_BEGIN(c)
+#define SECTOR_SIZE (0x200)
 
 #ifdef _WIN32
 FILE* fopen_utf8(const char* filename, const char* mode) {
@@ -27,7 +28,7 @@ FILE* fopen_utf8(const char* filename, const char* mode) {
 #define fopen fopen_utf8
 #endif
 
-static char* work_buffer[WORKBUF_SIZE];
+static uint8_t work_buffer[(SECTOR_SIZE * 0x100)] __attribute__((aligned(0x40))); 
 
 void remove_illegal_chars(unsigned char* str) {
 	int slen = strlen(str);	

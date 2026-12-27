@@ -18,7 +18,7 @@
 * also it should be a multiple of the sector size, (0x200) 
 * also aligned it to a memory page boundary for faster read times.
 */
-static uint8_t DEVICE_DUMP_BUFFER[SECTOR_SIZE * 0x100]__attribute__((aligned(0x40))); 
+static uint8_t DEVICE_DUMP_BUFFER[(SECTOR_SIZE * 0x100)] __attribute__((aligned(0x40))); 
 
 /*
 *	Supported format header writer functions ..
@@ -173,13 +173,14 @@ static inline int device_access_loop(BackupState* state, DeviceAccessCallback* r
 		int rd = rd_func(state->rd_fd, DEVICE_DUMP_BUFFER, sizeof(DEVICE_DUMP_BUFFER));
 		if(rd == 0) return SIZE_IS_ZERO;
 		if(rd < 0) return rd;
-
+		
 		// sha256 hash the data if needed (i.e in psvgamesd .psv format)
 		if(state->have_sha) sha256_update(&state->sha_ctx, DEVICE_DUMP_BUFFER, rd);
 
 		int wr = wr_func(state->wr_fd, DEVICE_DUMP_BUFFER, rd);
 		if(wr == 0) return SIZE_IS_ZERO;
 		if(wr < 0) return wr; 
+		if(wr != rd) return wr;
 		
 		state->done += wr; 
 		if(state->callback != NULL) state->callback(state->block_device, state->output_path, state->done, state->effective_size);
@@ -224,40 +225,42 @@ int dump_device(const char* block_device, const char* output_path, BackupFormat 
 	
 	// open device
 	state.rd_fd = kOpenDevice(state.block_device, SCE_O_RDONLY | SCE_O_RDLOCK);
+	PRINT_STR("state.rd_fd %x \n", state.rd_fd);
 	if(state.rd_fd < 0) ERROR(state.rd_fd);
 	
 	// open image file
 	state.wr_fd = FsOpen(state.output_path, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC);
+	PRINT_STR("state.wr_fd %x \n", state.wr_fd);
 	if(state.wr_fd < 0) ERROR(state.wr_fd);
 	
 	// write format header
 	res = create_header(&state, FsWrite);
+	PRINT_STR("res %x \n", res);
 	if(res < 0) goto error;
 	
 	// enter read/write loop
 	res = device_access_loop(&state, kReadDevice, FsWrite);
+	PRINT_STR("res %x \n", res);
 	if(res < 0) goto error;
 	
 	// add hash into .psv file;
 	if(FMT_IS_PSV(state.format)) res = finalize_psv_header(&state); 
+	PRINT_STR("res %x \n", res);
 	
 error:
 	if(state.wr_fd >= 0) FsClose(state.wr_fd);
 	if(state.rd_fd >= 0) kCloseDevice(state.rd_fd);
 	if(res < 0) sceIoRemove(state.output_path);
 	
+	PRINT_STR("wr_fd : %x\n", state.wr_fd);
+	PRINT_STR("rd_fd : %x\n", state.rd_fd);
+	PRINT_STR("res : %x\n", res);
+	
 	return res;
 }
 
 int restore_device(const char* block_device, char* input_path, ProgressCallback callback) {
 	int res = -1;
-	
-	// WARN:
-	// only allow writing/restoring of gamecart(gcd) device and not any others;
-	// this is a sanity check to avoid completely bricking the device
-	// in theroy- the menu does not allow you to select any other device to begin with
-	// but you can never be too sure..
-	DEVICE_WHITELIST_CHECK(block_device);
 
 	// start restore ..
 	PRINT_STR("Begining restore of %s to %s\n", input_path, block_device);
@@ -289,19 +292,18 @@ error:
 	if(state.rd_fd >= 0) FsClose(state.rd_fd);
 	if(state.wr_fd >= 0) kCloseDevice(state.wr_fd);
 	
+	
+	PRINT_STR("wr_fd : %x\n", state.wr_fd);
+	PRINT_STR("rd_fd : %x\n", state.rd_fd);
+	PRINT_STR("res : %x\n", res);
+	
+	
 	return res;
 }
 
 int wipe_device(const char* block_device, ProgressCallback callback) {
 	int res = -1;
 	
-	// WARN:
-	// only allow wiping of gamecart(gcd) device and not any others;
-	// this is a sanity check to avoid completely bricking the device
-	// in theroy- the menu does not allow you to select any other device to begin with
-	// but you can never be too sure..
-	
-	DEVICE_WHITELIST_CHECK(block_device);
 	PRINT_STR("Begining wipe of %s\n", block_device);
 
 	BackupState state;
@@ -324,6 +326,11 @@ int wipe_device(const char* block_device, ProgressCallback callback) {
 error:
 	if(state.wr_fd >= 0) kCloseDevice(state.wr_fd);
 
+
+	PRINT_STR("wr_fd : %x\n", state.wr_fd);
+	PRINT_STR("res : %x\n", res);
+	
+	
 	return res;
 }
 

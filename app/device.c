@@ -22,39 +22,35 @@
 #include "sha256.h"
 
 
-const char* BLOCK_DEVICES[][2] = { 
-	{"GCD entire", "sdstor0:gcd-lp-ign-entire"}, 
-	{"GCD active mediaid", "sdstor0:gcd-lp-act-mediaid"}, 
-	{"GCD inactive mediaid", "sdstor0:gcd-lp-ina-mediaid"}, // ???
-	{"GCD readonly:", "sdstor0:gcd-lp-ign-gamero"}, 
-	{"GCD readwrite:", "sdstor0:gcd-lp-ign-gamerw"}, 
+BlockDevEntry G_BLOCK_DEVICES[] = { 
+	{"Entire Gamecart", "sdstor0:gcd-lp-ign-entire"}, 
+	{"Gamecart MediaID", "sdstor0:gcd-lp-act-mediaid"}, 
+	{"Gamecart Inactive MediaID", "sdstor0:gcd-lp-ina-mediaid"}, // ???
+	{"Gamecart Read Only", "sdstor0:gcd-lp-ign-gamero"}, 
+	{"Gamecart Read Write", "sdstor0:gcd-lp-ign-gamerw"}, 
 
-	{"MCD entire", "sdstor0:mcd-lp-act-entire"}, 
-	{"MCD active mediaid", "sdstor0:mcd-lp-act-mediaid"}, 
-	{"MCD inactive mediaid", "sdstor0:mcd-lp-ina-mediaid"},  // ???
-	{"MCD readonly", "sdstor0:mcd-lp-ign-userext"}, 
+	{"Entire Memory Card", "sdstor0:mcd-lp-act-entire"}, 
+	{"Memory Card MediaID", "sdstor0:mcd-lp-act-mediaid"}, 
+	{"Memory Card Inactive MediaID", "sdstor0:mcd-lp-ina-mediaid"},  // ???
+	{"Memory Card Read Write", "sdstor0:mcd-lp-ign-userext"}, 
 
-
-	{"External(?) NAND", "sdstor0:ext-lp-act-entire"}, 
+	{"Internal Memory Card", "sdstor0:int-lp-ign-userext"}, 
+	{"External NAND", "sdstor0:ext-lp-act-entire"}, 
 	{"Internal NAND", "sdstor0:int-lp-act-entire"}, 
 
+	{"Active OS0", "sdstor0:int-lp-act-os"}, 
+	{"InActive OS0", "sdstor0:int-lp-ina-os"}, 
 
-	{"Active os0:", "sdstor0:int-lp-act-os"}, 
-	{"InActive os0:", "sdstor0:int-lp-ina-os"}, 
-
-
-	{"Active SLB2", "int-lp-act-sloader"}, 
-	{"InActive SLB2", "int-lp-ina-sloader"}, 
-
-
-	{"vs0:", "sdstor0:int-lp-ign-vsh"}, 
-	{"vd0:", "sdstor0:int-lp-ign-vshdata"}, 
-	{"tm0:", "sdstor0:int-lp-ign-vtrm"}, 
-	{"ur0:", "sdstor0:int-lp-ign-user"}, 
-	{"imc0:", "sdstor0:int-lp-ign-userext"}, 
-	{"ud0:", "sdstor0:int-lp-ign-updater"}, 
-	{"sa0:", "sdstor0:int-lp-ign-sysdata"}, 
-	{"pd0:", "sdstor0:int-lp-ign-pidata"}, 
+	{"Active SLB2", "sdstor0:int-lp-act-sloader"}, 
+	{"InActive SLB2", "sdstor0:int-lp-ina-sloader"}, 
+	
+	{"Active VS0", "sdstor0:int-lp-ign-vsh"}, 
+	{"Active VD0", "sdstor0:int-lp-ign-vshdata"}, 
+	{"Active TM0", "sdstor0:int-lp-ign-vtrm"}, 
+	{"Active UR0", "sdstor0:int-lp-ign-user"}, 
+	{"Active UD0", "sdstor0:int-lp-ign-updater"}, 
+	{"Active SA0", "sdstor0:int-lp-ign-sysdata"}, 
+	{"Active PD0", "sdstor0:int-lp-ign-pidata"}, 
 
 
 	{"USB storage entire", "sdstor0:uma-lp-act-entire"}, 
@@ -65,16 +61,10 @@ const char* BLOCK_DEVICES[][2] = {
 };
 
 
-
-uint8_t device_exist(const char* block_device) {
-	if(!is_module_started(KMODULE_NAME)) return KERNEL_MODULE_FAILED_START;
-	
-	SceUID dfd = kOpenDevice(block_device, SCE_O_RDONLY | SCE_O_RDLOCK);
-	if(dfd < 0) return 0;
-	
-	kCloseDevice(dfd);
-	return 1;
+BlockDevEntry* get_device_list() {
+	return G_BLOCK_DEVICES;
 }
+
 
 int get_trimmed_size(const char* block_device, uint64_t* size) {
 	PRINT_FUNC();
@@ -146,6 +136,16 @@ int get_device_size(const char* block_device, uint64_t* size) {
 	PRINT_STR("device_size: %llx ...\n", *size);
 	
 	return res;
+}
+
+uint8_t device_exist(const char* block_device) {
+	if(!is_module_started(KMODULE_NAME)) return KERNEL_MODULE_FAILED_START;
+
+	int64_t size = 0;
+	int res = kGetDeviceSize(block_device, &size);
+	if(res < 0) return 0;
+	
+	return size > 0;
 }
 
 int get_header_size(BackupFormat format, uint64_t* size) {

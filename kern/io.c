@@ -21,7 +21,7 @@ SceUID k_open_device(const char* device, int permission) {
 	SceUID fd = ksceIoOpen(device, permission, 0777);
 	ksceKernelSetPermission(prev);
 
-	if(fd < 0) PRINT_STR("failed : %x\n", fd);
+	if(fd < 0) PRINT_STR("%s failed : %x\n", device, fd);
 	return fd;
 }
 
@@ -30,7 +30,7 @@ int k_read_device(SceUID device_handle, void* data, int size) {
 	int res = ksceIoRead(device_handle, data, size);
 	ksceKernelSetPermission(prev);
 
-	if(res < 0) PRINT_STR("failed : %x\n", res);
+	if(res < 0) PRINT_STR("%x failed : %x\n", device_handle, res);
 	return res;
 }
 
@@ -39,7 +39,7 @@ int k_write_device(SceUID device_handle, void* data, int size) {
 	int res = ksceIoWrite(device_handle, data, size);
 	ksceKernelSetPermission(prev);
 
-	if(res < 0) PRINT_STR("failed : %x\n", res);
+	if(res < 0) PRINT_STR("%x failed : %x\n", device_handle, res);
 	return res;
 }
 
@@ -51,18 +51,15 @@ int k_close_device(SceUID device_handle){
 }
 
 int k_get_device_size(char* device, int64_t* size) {
-	PRINT_FUNC();
 	if(size == NULL) return -1;
 	
 	int prev = ksceKernelSetPermission(0x80);	
-	SceUID fd = ksceIoOpen(device, SCE_O_RDONLY | SCE_O_RDLOCK, 0777);
-	if(fd < 0) { PRINT_STR("failed: %x\n", fd);  return fd; }
+	SceUID fd = ksceIoOpen(device, SCE_O_RDONLY, 0777);
+	if(fd < 0) { PRINT_STR("%s failed: %x\n", device, fd);  return fd; }
 	
 	*size = ksceIoLseek(fd, 0, SCE_SEEK_END);
 	ksceIoClose(fd);
 	ksceKernelSetPermission(prev);
-
-	PRINT_STR("%s: %llx\n", device, *size);
 
 	return 0;
 }
@@ -124,7 +121,6 @@ int kCloseDevice(SceUID device_handle) {
 }
 
 int kGetDeviceSize(const char* device, int64_t* device_size) {
-	PRINT_FUNC();
 	
 	static char k_device[MAX_PATH];
 	static int64_t k_size = 0;

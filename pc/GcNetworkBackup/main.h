@@ -49,7 +49,6 @@
 
 #endif
 
-#define WORKBUF_SIZE 0x20000
 #define DEFAULT_PORT 46327
 
 #endif

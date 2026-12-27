@@ -7,7 +7,20 @@
 
 static FsConfig cfg;
 
+void TerminateFs() {
+	switch(cfg.type) {
+		case FS_TYPE_SERIAL:
+			memset(&cfg, 0x00, sizeof(FsConfig));
+			term_serial();
+			break;
+		default:
+			break;
+	}
+}
+
 int InitalizeNetFs(const char* ip_address, short port) {
+	TerminateFs();
+	
 	memset(&cfg, 0x00, sizeof(FsConfig));
 	strncpy(cfg.ip_address, ip_address, sizeof(cfg.ip_address)-1);
 	cfg.port = port;
@@ -16,18 +29,25 @@ int InitalizeNetFs(const char* ip_address, short port) {
 }
 
 int InitalizeSerialFs() {
+	TerminateFs();
+	
 	memset(&cfg, 0x00, sizeof(FsConfig));
 	cfg.type = FS_TYPE_SERIAL;
-	return 0;
+	int res = start_serial();
+	return res;
 }
 
 int InitalizeDiskFs() {
+	TerminateFs();
+	
 	memset(&cfg, 0x00, sizeof(FsConfig));
 	cfg.type = FS_TYPE_DISK;
 	return 0;
 }
 
 int InitalizeNullFs() {
+	TerminateFs();
+	
 	memset(&cfg, 0x00, sizeof(FsConfig));
 	cfg.type = FS_TYPE_NULL;
 	return 0;
@@ -48,9 +68,7 @@ inline FsFd FsOpen(const char* file, int flags) {
 		case FS_TYPE_DISK:
 			return sceIoOpen(file, flags, 0777);
 		case FS_TYPE_SERIAL:
-			int res = start_serial();
-			if(res >= 0) return 1;
-			else return res;
+			serial_begin_file_send(file, cfg.total_size);
 		case FS_TYPE_NULL:
 			return 1;
 	}
@@ -62,7 +80,7 @@ inline int FsWrite(FsFd fd, void* data, size_t sz) {
 		case FS_TYPE_NETWORK:
 			return net_file_send_data(fd, data, sz);
 		case FS_TYPE_SERIAL:
-			return serial_read_data(data, sz);
+			return serial_send_data(data, sz);
 		case FS_TYPE_NULL:
 			memset(data, 0x00, sz);
 		case FS_TYPE_DISK:
@@ -116,7 +134,6 @@ inline void FsClose(FsFd fd) {
 			end_connection(fd);
 			break;
 		case FS_TYPE_SERIAL:
-			term_serial();
 			break;
 		case FS_TYPE_DISK:
 			sceIoClose(fd);

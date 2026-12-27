@@ -3,6 +3,7 @@
 #include <vitasdk.h>
 
 #include "config.h"
+#include "lock.h"
 #include "device.h"
 #include "io.h"
 
@@ -38,6 +39,7 @@ void init_ctrl() {
 
 unsigned int get_key_noblock() {
 	SceCtrlData pad;
+	memset(&pad, 0, sizeof(pad));
 	sceCtrlPeekBufferPositive(0, &pad, 1);
 	
 	return pad.buttons;
@@ -51,7 +53,7 @@ int get_key() {
 		memset(&pad, 0, sizeof(pad));
 				
 		sceCtrlPeekBufferPositive(0, &pad, 1);
-		unsigned int new_buttons = prev ^ (pad.buttons & prev);
+		unsigned int new_buttons = prev ^ (pad.buttons &prev);
 		prev = pad.buttons;
 		for (int i = 0; i < sizeof(buttons)/sizeof(*buttons); ++i) {
 			if (new_buttons & buttons[i]) {
@@ -61,7 +63,9 @@ int get_key() {
 
 		// this is a stupid hack, i hate this ...
 		// if theres no gamecart inserted, just press cancel everywhere.
-		if(!device_exist(BLOCK_DEVICE_GC)) return SCE_CTRL_CANCEL; 
+		if(is_gc_locked() && !device_exist(BLOCK_DEVICE_GC)) {
+			return SCE_CTRL_CANCEL;
+		}
 				
 		sceKernelDelayThread(1000 * 1); // 1ms
 	}

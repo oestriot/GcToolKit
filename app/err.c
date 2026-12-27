@@ -3,6 +3,7 @@
 #include <GcToolKit.h>
 
 static char tmp_error[0x20];
+
 const char* get_error_msg(int error) {	
 	switch(error) {
 		case SIZE_IS_ZERO:
@@ -31,14 +32,23 @@ const char* get_error_msg(int error) {
 			return "Kernel module failed to start";
 		case TOTAL_FILES_LESS_THAN_EQ_0:
 			return "Directory contained no files.";
+		case SERIAL_CONNECTION_FAILED:
+			return "Serial Connection failed.";
 		case OUT_OF_MEMORY:
 			return "Out of Memory";
 		case UNSUPPORTED_OPERATION:
 			return "The operation is unsupported.";
 		case DEVICE_WHITELIST_FAILED:
-			return "Destination device is not a gamecard, aborting to prevent a brick.";
+			return "Operating is Write, but destination is not a gamecard, aborting to prevent a brick!";
 		case OK:
 			return "Operation completed successfully.";
+		// SCE
+		case SCE_USBSERIAL_TIMED_OUT: 
+			return "USB Serial timed out.";
+		case SCE_USBSERIAL_ALREADY_SETUP:
+			return "USB Serial already setup.";
+		case SCE_USBSERIAL_BUSY:
+			return "USB Serial busy.";
 		default:
 			_sceErrorGetExternalString(tmp_error, error);
 			return (const char*)tmp_error;
