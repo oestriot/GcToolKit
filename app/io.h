@@ -39,6 +39,7 @@ void umount_uma0();
 void umount_xmc0();
 void umount_imc0();
 void umount_ux0();
+void umount_app();
 
 void umount_external_devices();
 

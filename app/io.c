@@ -140,6 +140,13 @@ void remove_illegal_chars(char* str) {
 	}
 }
 
+
+
+void umount_app() {
+	sceAppMgrUmount("app0:");
+	sceAppMgrUmount("savedata0:");
+}
+
 int mount_partition(int id, const char *path, int permission) {
   uint8_t buf[0x100];
   memset(buf, 0x00, sizeof(buf));
@@ -174,6 +181,7 @@ int mount_gro0() {
 int mount_grw0() {
 	return mount_partition(0xA00, NULL, 2); // mount grw0
 }
+
 
 void umount_ux0() {
 	vshIoUmount(0x800, 0, 0, 0);

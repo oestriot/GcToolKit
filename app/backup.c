@@ -48,10 +48,9 @@ static int setup_state(BackupState* state, const char* block_device, const char*
 	FsChangeSize(state->effective_size);
 	
 	state->format = format;
-
 	state->keys = keys;	
-		
 	state->callback = callback;
+	state->done = 0;
 
 	state->have_sha = FMT_IS_PSV(format);
 	if(state->have_sha) sha256_init(&state->sha_ctx);
@@ -170,7 +169,8 @@ static inline int create_header(BackupState* state, DeviceAccessCallback* wr_fun
 static inline int device_access_loop(BackupState* state, DeviceAccessCallback* rd_func, DeviceAccessCallback wr_func) {
 	
 	do {
-		int rd = rd_func(state->rd_fd, DEVICE_DUMP_BUFFER, sizeof(DEVICE_DUMP_BUFFER));
+		uint64_t remain = (state->effective_size - state->done);
+		int rd = rd_func(state->rd_fd, DEVICE_DUMP_BUFFER, remain > sizeof(DEVICE_DUMP_BUFFER) ? sizeof(DEVICE_DUMP_BUFFER) : remain);
 		if(rd == 0) return SIZE_IS_ZERO;
 		if(rd < 0) return rd;
 		

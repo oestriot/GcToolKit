@@ -11,7 +11,7 @@ int serial_send_file_patch(const char* filename, uint32_t offset, const void* da
 int serial_send_data(void* data, size_t data_sz);
 int serial_read_data(void* data, size_t data_sz);
 
-void serial_wait_for_connect();
+int serial_wait_for_connect();
 
 int start_serial();
 int term_serial();

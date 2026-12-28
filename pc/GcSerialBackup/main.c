@@ -210,11 +210,11 @@ int main(int argc, char *argv[])
 	SetFileApisToOEM();
 #endif	
 
-	unsigned short port = 6;
+	unsigned short port = 0;
 	if(argc >= 2){
 		port = (unsigned short)atoi(argv[1]);		
 	}
-	
+
 	
 	printf("Open COM%u\n", port);
 	TTY_TYPE fd = OPEN_TTY(port);

@@ -622,9 +622,9 @@ int do_device_info() {
 	return selected;
 }
 
-void do_serial_wait() {
+int do_serial_wait() {
 	draw_serial_connect_screen();
-	serial_wait_for_connect();
+	return serial_wait_for_connect();
 }
 
 int do_network_options(char* ip_address, unsigned short port) {	

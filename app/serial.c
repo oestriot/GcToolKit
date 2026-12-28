@@ -5,13 +5,19 @@
 #include "serial.h"
 #include "io.h"
 #include "log.h"
+#include "menu.h"
+#include "ctrl.h"
 #include "sha256.h"
 
 #define SERIAL_DELAY 1000 * 1000 * 5
 #define MAX_SERIAL_TRANS 0x10000
 
-void serial_wait_for_connect() {
+int serial_wait_for_connect() {
 	while(1) {
+		if((get_key_noblock() & SCE_CTRL_CANCEL)) {
+			return OP_CANCELED;
+		}
+		
 		PRINT_STR("Send hello\n");
 		packet helloPacket = { 0 };
 		helloPacket.magic = HELLO_MAGIC;
@@ -25,9 +31,9 @@ void serial_wait_for_connect() {
 		if(recv != sizeof(packet)) continue;
 		
 		if(replyPacket.magic == REPLY_MAGIC) {
-			return;
+			return OK;
 		}
-		
+
 	}
 }
 

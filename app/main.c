@@ -21,6 +21,7 @@
 #include "sd2vita.h"
 #include "config.h"
 #include "gc_ident.h"
+#include "err.h"
 #include "fs.h"
 
 
@@ -77,17 +78,16 @@ int handle_dump_device(BackupWhat what, BackupFormat format, const char* block_d
 		change_extension(extra_file, MAX_PATH, wht_to_extension(WHT_REPORT));
 		res = do_dump_report(extra_file);
 	}
+
+	TerminateFs();
 	
-	if(res < OK) {
-		do_error(res);
-	}
-	else {
+	if(res >= OK) {
 		char msg[MAX_PATH];
 		snprintf(msg, sizeof(msg)-1, "Backup created at: %s ...", out_file);
 		do_confirm_message("Backup Success!", msg);
+	} else {
+		do_error(res);
 	}
-
-	TerminateFs();
 
 	return res;
 }
@@ -128,7 +128,8 @@ int handle_menu_set_network_options(BackupWhat what, BackupFormat format, const 
 	save_config();
 	InitalizeNetFs(CONFIG.ip_address, CONFIG.port);
 	
-	return handle_dump_device(what, format, block_device, outfile, CONFIG.ip_address, CONFIG.port);
+	handle_dump_device(what, format, block_device, outfile, CONFIG.ip_address, CONFIG.port);
+	return OK;
 }
 
 
@@ -205,32 +206,36 @@ int handle_menu_set_output(const char* ext, BackupFormat format, BackupWhat what
 			if(selected == DUMP_LOCATION_SERIAL) {
 				PRINT_STR("DUMP SERIAL : what = %x, format = %x, output_folder = %s\n", what, format, output_folder);
 				res = InitalizeSerialFs();
-				if(res < OK) return res;
+				if(res < OK) break;
 				
-				do_serial_wait();
+				res = do_serial_wait();
+				if(res == OP_CANCELED) continue;
+				if(res < OK) break;
 				
-				res = handle_dump_device(what, format, block_device, output_filename, NULL, 0);
-				return res;				
+				handle_dump_device(what, format, block_device, output_filename, NULL, 0);
+				return OK;			
 			}
 			else if(selected == DUMP_LOCATION_NET) {
 				res = handle_menu_set_network_options(what, format, block_device, output_filename);
-				if(res < OK) return res;
 				if(res == OP_CANCELED) continue;
-
-				return res;	
+				if(res < OK) break;
+				
+				return OK;
 			}
 			else{
 				PRINT_STR("DUMP PHYSICAL : what = %x, format = %x, output_folder = %s\n", what, format, output_folder);
 				res = InitalizeDiskFs();
-				if(res < OK) return res;
+				if(res < OK) break;
 				
-				res = handle_dump_device(what, format, block_device, output_folder, NULL, 0);
-				return res;
+				handle_dump_device(what, format, block_device, output_folder, NULL, 0);
+				return OK;
 			}
 
 		
 		} while(1);
 
+		if(res != OP_CANCELED && res < OK) do_error(res);
+		
 		return res;
 }
 

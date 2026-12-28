@@ -28,7 +28,7 @@ void do_kmodule_failed_message(const char* module_name);
 void do_blacklisted_module_message(const char* module_name);
 void do_firmware_too_old(int version);
 int do_select_arbitary_device(char* output, size_t len);
-void do_serial_wait();
+int do_serial_wait();
 
 void init_menus();
 void term_menus();
