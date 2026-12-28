@@ -135,7 +135,6 @@ void* receive_packets(TTY_TYPE tty_fd) {
 	while(1) {
 		int rd = READ_TTY(tty_fd, &packet_data, sizeof(packet));
 		if(rd <= 0) goto close;
-		
 		else if(rd == sizeof(packet)) { // check header size
 			if(packet_data.magic == SEND_FILE_MAGIC) { // receive packet
 				send_file_packet* sendfile = (send_file_packet*)&packet_data;
