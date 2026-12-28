@@ -34,7 +34,7 @@ FILE* fopen_utf8(const char* filename, const char* mode) {
 #define fopen fopen_utf8
 #endif
 
-static uint8_t work_buffer[(SECTOR_SIZE * 0x100)] __attribute__((aligned(0x40))); 
+static uint8_t work_buffer[(SECTOR_SIZE * 0x100) * 6] __attribute__((aligned(0x40))); 
 static char LAST_FILENAME[0x1028] = { 0 };
 
 void remove_illegal_chars(unsigned char* str) {

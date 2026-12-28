@@ -182,7 +182,7 @@ static inline int device_access_loop(BackupState* state, DeviceAccessCallback* r
 		if(wr < 0) return wr; 
 		if(wr != rd) return wr;
 		
-		state->done += wr; 
+		state->done += wr;
 		if(state->callback != NULL) state->callback(state->block_device, state->output_path, state->done, state->effective_size);
 	} while(state->done < state->effective_size);
 	
