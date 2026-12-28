@@ -12,7 +12,11 @@
 #define SERIAL_DELAY 1000 * 1000 * 5
 #define MAX_SERIAL_TRANS 0x10000
 
+static uint16_t SEQUENCE = 0;
+
 int serial_wait_for_connect() {
+	SEQUENCE = 0;
+	
 	while(1) {
 		if((get_key_noblock() & SCE_CTRL_CANCEL)) {
 			return OP_CANCELED;
@@ -76,6 +80,7 @@ int serial_send_data(void* data, size_t data_sz) {
 		datahdr.magic = DATA_MAGIC;
 		datahdr.size = data_sz;
 		datahdr.chk = 0;
+		datahdr.seq = SEQUENCE;
 		
 		for(int i = 0; i < data_sz/sizeof(datahdr.chk); i++) {
 			datahdr.chk += ((uint32_t*)data)[i];
@@ -98,6 +103,7 @@ int serial_send_data(void* data, size_t data_sz) {
 		if(res != sizeof(uint8_t)) continue;
 		
 		if(success) {
+			SEQUENCE++;
 			return data_sz;
 		}
 		else {
@@ -118,8 +124,7 @@ int serial_read_data(void* data, size_t data_sz) {
 	return read;
 }
 
-int start_serial() {
-	
+int start_serial() {	
 	// From PSM
 	uint32_t res = sceUsbSerialStatus();
 	PRINT_STR("sceUsbSerialStatus: %x ...\n", res);

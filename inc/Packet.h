@@ -50,6 +50,7 @@ static_assert(sizeof(close_file_packet) == PACKET_SIZE);
 
 typedef struct data_header {
 	uint16_t magic;
+	uint16_t seq;
 	uint32_t size;
 	uint32_t chk;
 } __attribute__((packed)) data_header;

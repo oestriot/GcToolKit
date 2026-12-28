@@ -36,6 +36,7 @@ FILE* fopen_utf8(const char* filename, const char* mode) {
 
 static uint8_t work_buffer[(SECTOR_SIZE * 0x100) * 6] __attribute__((aligned(0x40))); 
 static char LAST_FILENAME[0x1028] = { 0 };
+static uint16_t SEQUENCE = 0;
 
 void remove_illegal_chars(unsigned char* str) {
 	int slen = strlen(str);	
@@ -59,6 +60,7 @@ void remove_illegal_chars(unsigned char* str) {
 }
 
 int search_for_vita(TTY_TYPE fd) {
+	SEQUENCE = 0;
 	
 	while(1) {
 		packet helloPacket;
@@ -115,14 +117,14 @@ int read_ecc(TTY_TYPE tty_fd, void* data, size_t data_sz) {
 		
 		// read buffer
 		int rd = READ_TTY(tty_fd, data, datahdr.size);
-		
-		if(rd != datahdr.size) { success = 0; }
+		if(SEQUENCE != datahdr.seq) { success = 0; }
+		else if(rd != datahdr.size) { success = 0; }
 		else if(calc_checksum(data, rd) != datahdr.chk) { success = 0; }
 
 		int wr = WRITE_TTY(tty_fd, &success, sizeof(uint8_t));
 		if(wr != sizeof(uint8_t)) return wr;
 		
-		if(success) return rd;
+		if(success) { SEQUENCE++; return rd; }
 	}
 						
 }

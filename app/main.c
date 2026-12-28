@@ -79,7 +79,6 @@ int handle_dump_device(BackupWhat what, BackupFormat format, const char* block_d
 		res = do_dump_report(extra_file);
 	}
 
-	TerminateFs();
 	
 	if(res >= OK) {
 		char msg[MAX_PATH];
@@ -88,6 +87,9 @@ int handle_dump_device(BackupWhat what, BackupFormat format, const char* block_d
 	} else {
 		do_error(res);
 	}
+
+	TerminateFs();
+
 
 	return res;
 }
