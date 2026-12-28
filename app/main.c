@@ -29,7 +29,7 @@ void get_output_filename(const char* block_device, char* output, const char* ext
 	char title_id[64];
 	char title[64];
 	
-	if(!IS_GCD(block_device)) {
+	if(block_device != NULL && !IS_GCD(block_device)) {
 		snprintf(output, size_output, "%s%s", block_device + strlen("sdstor0:"), extension);
 	}
 	else {

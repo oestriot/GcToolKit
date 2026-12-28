@@ -58,9 +58,9 @@ void* receive_packets(void* args) {
 	while(1) {
 		int rd = READ_SOCKET(connection_fd, &packet_data, sizeof(packet));
 		if(rd < 0) goto error;
-		if(rd == 0) goto error;
+		else if(rd == 0) goto error;
 		else if(rd == sizeof(packet)) { // check header size
-			if(packet_data.magic == SEND_FILE_MAGIC){ // receive packet
+			if(packet_data.magic == SEND_FILE_MAGIC) { // receive packet
 				send_file_packet* sendfile = (send_file_packet*)&packet_data;
 				
 				sendfile->filename[sizeof(sendfile->filename)-1] = 0x00; // prevent buffer overflow
