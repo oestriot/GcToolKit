@@ -50,5 +50,6 @@
 #endif
 
 #define DEFAULT_PORT 46327
+#define SECTOR_SIZE (0x200)
 
 #endif

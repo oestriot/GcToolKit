@@ -13,7 +13,6 @@
 #define IS_ASCII(c) (c < 0x7F)
 #define IS_CODEPOINT_BEGIN(c) (!((c & 0x80) != 0) || ((c & 0X40) != 0))
 #define IS_CODEPOINT_PART(c) !IS_CODEPOINT_BEGIN(c)
-#define SECTOR_SIZE (0x200)
 
 #ifdef _WIN32
 FILE* fopen_utf8(const char* filename, const char* mode) {
@@ -58,7 +57,7 @@ void* receive_packets(void* args) {
 	memset(&packet_data, 0, sizeof(packet));
 	while(1) {
 		int rd = READ_SOCKET(connection_fd, &packet_data, sizeof(packet));
-		
+		if(rd < 0) goto error;
 		if(rd == 0) goto error;
 		else if(rd == sizeof(packet)) { // check header size
 			if(packet_data.magic == SEND_FILE_MAGIC){ // receive packet
